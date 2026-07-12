@@ -44,6 +44,8 @@ export default function RideChat({
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const containerRef   = useRef<HTMLDivElement>(null);
+  const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const myTypingRef = useRef<boolean>(false);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -60,12 +62,85 @@ export default function RideChat({
     socket.on("chat-message", (message: Message) => {
       setMessages(prev => [...prev, message]);
     });
-    return () => { socket.off("chat-message"); };
-  }, []);
+
+    socket.on("typing-start", (data: { rideId: string; sender: string }) => {
+      if (data.rideId === rideId && data.sender !== currentRole) {
+        setIsTyping(true);
+      }
+    });
+
+    socket.on("typing-stop", (data: { rideId: string; sender: string }) => {
+      if (data.rideId === rideId && data.sender !== currentRole) {
+        setIsTyping(false);
+      }
+    });
+
+    return () => {
+      socket.off("chat-message");
+      socket.off("typing-start");
+      socket.off("typing-stop");
+    };
+  }, [rideId, currentRole]);
+
+  useEffect(() => {
+    return () => {
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+      if (myTypingRef.current) {
+        const socket = getSocket();
+        socket.emit("typing-stop", { rideId, sender: currentRole });
+      }
+    };
+  }, [rideId, currentRole]);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    setInput(val);
+
+    const socket = getSocket();
+
+    if (val.trim().length === 0) {
+      if (myTypingRef.current) {
+        myTypingRef.current = false;
+        socket.emit("typing-stop", { rideId, sender: currentRole });
+      }
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+        typingTimeoutRef.current = null;
+      }
+      return;
+    }
+
+    if (!myTypingRef.current) {
+      myTypingRef.current = true;
+      socket.emit("typing-start", { rideId, sender: currentRole });
+    }
+
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+    }
+
+    typingTimeoutRef.current = setTimeout(() => {
+      if (myTypingRef.current) {
+        myTypingRef.current = false;
+        socket.emit("typing-stop", { rideId, sender: currentRole });
+      }
+    }, 2000);
+  };
 
   const sendMessage = async (text: string) => {
     const socket = getSocket();
     if (!text.trim()) return;
+
+    if (myTypingRef.current) {
+      myTypingRef.current = false;
+      socket.emit("typing-stop", { rideId, sender: currentRole });
+    }
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+      typingTimeoutRef.current = null;
+    }
 
     const res = await axios.post("/api/chat/send", {
       rideId,
@@ -343,7 +418,7 @@ export default function RideChat({
           <input
             type="text"
             value={input}
-            onChange={e => setInput(e.target.value)}
+            onChange={handleInputChange}
             onKeyDown={e => e.key === "Enter" && !e.shiftKey && sendMessage(input)}
             placeholder="Message…"
             className="flex-1 bg-transparent text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none py-1.5 min-w-0"

@@ -73,6 +73,16 @@ socket.on("chat-message", (msg) => {
   io.to(`booking-${msg.rideId}`).emit("chat-message", msg);  // ← prefix add karo
 });
 
+socket.on("typing-start", (data) => {
+  console.log("typing-start in room:", `booking-${data.rideId}`);
+  socket.to(`booking-${data.rideId}`).emit("typing-start", data);
+});
+
+socket.on("typing-stop", (data) => {
+  console.log("typing-stop in room:", `booking-${data.rideId}`);
+  socket.to(`booking-${data.rideId}`).emit("typing-stop", data);
+});
+
   socket.on("update-location", async ({ latitude, longitude }) => {
 
     if (!socket.userId) return
