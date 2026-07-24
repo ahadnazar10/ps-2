@@ -27,6 +27,7 @@ const id=(await context.params).id
     },
     { new: true }
   );
+
   if (!booking) {
     return NextResponse.json(
       { message: "Ride already processed or invalid" },
