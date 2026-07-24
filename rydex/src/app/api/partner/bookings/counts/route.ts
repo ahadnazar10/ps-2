@@ -37,10 +37,10 @@ export async function GET() {
       status: "requested",
     });
 
-    // Active = accepted or started rides
+    // Active = accepted, confirmed, or started rides
     const active = await Booking.countDocuments({
       driver: vendorId,
-      status: { $in: ["accepted", "started"] },
+      status: { $in: ["awaiting_payment", "confirmed", "started", "arrived", "arriving"] },
     });
 
     return NextResponse.json({
