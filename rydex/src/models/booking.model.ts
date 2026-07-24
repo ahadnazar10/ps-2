@@ -43,6 +43,8 @@ export interface IBooking extends Document {
 
   paymentDeadline?: Date;
   arrivedAt?: Date;
+  startedAt?: Date;
+  completedAt?: Date;
 
   userMobileNumber: string;
   driverMobileNumber: string;
@@ -115,6 +117,8 @@ partnerAmount: {
 
     paymentDeadline: Date,
     arrivedAt: Date,
+    startedAt: Date,
+    completedAt: Date,
 
     pickupOtp: {
   type: String,
