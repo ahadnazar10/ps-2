@@ -4,6 +4,8 @@ export type BookingStatus =
   | "requested"
   | "awaiting_payment"
   | "confirmed"
+  | "arriving"
+  | "arrived"
   | "started"
   | "completed"
   | "cancelled"
@@ -40,6 +42,7 @@ export interface IBooking extends Document {
   paymentStatus: PaymentStatus;
 
   paymentDeadline?: Date;
+  arrivedAt?: Date;
 
   userMobileNumber: string;
   driverMobileNumber: string;
@@ -111,6 +114,7 @@ partnerAmount: {
     },
 
     paymentDeadline: Date,
+    arrivedAt: Date,
 
     pickupOtp: {
   type: String,
