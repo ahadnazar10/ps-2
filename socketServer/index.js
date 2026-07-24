@@ -42,14 +42,16 @@ app.post("/emit", async (req, res) => {
 io.on("connection", (socket) => {
 
   socket.on("identity", async (userId) => {
+    try {
+      socket.userId = userId
 
-    socket.userId = userId
-
-    await User.findByIdAndUpdate(userId, {
-      socketId: socket.id,
-      isOnline: true
-    })
-
+      await User.findByIdAndUpdate(userId, {
+        socketId: socket.id,
+        isOnline: true
+      })
+    } catch (error) {
+      console.error("Socket identity error:", error);
+    }
   })
 
 // server.js — sab jagah ek hi format rakho
@@ -74,28 +76,32 @@ socket.on("chat-message", (msg) => {
 });
 
   socket.on("update-location", async ({ latitude, longitude }) => {
+    try {
+      if (!socket.userId) return
 
-    if (!socket.userId) return
-
-    await User.findByIdAndUpdate(socket.userId, {
-      location: {
-        type: "Point",
-        coordinates: [longitude, latitude]
-      }
-    })
-
+      await User.findByIdAndUpdate(socket.userId, {
+        location: {
+          type: "Point",
+          coordinates: [longitude, latitude]
+        }
+      })
+    } catch (error) {
+      console.error("Socket update-location error:", error);
+    }
   })
  
 
   socket.on("disconnect", async () => {
+    try {
+      if (!socket.userId) return
 
-    if (!socket.userId) return
-
-    await User.findByIdAndUpdate(socket.userId, {
-      isOnline: false,
-      socketId: null
-    })
-
+      await User.findByIdAndUpdate(socket.userId, {
+        isOnline: false,
+        socketId: null
+      })
+    } catch (error) {
+      console.error("Socket disconnect error:", error);
+    }
   })
 
 })
